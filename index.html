@@ -1,93 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script type="text/javascript" src="comandos.js"></script>
-	<script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-    <link href="estilo.css" rel="stylesheet">
-    <title>TAREFA 1</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Draw lines and circles pixel by pixel, clip them and transform them, and see each step of the algorithms.">
+  <title>Drawing Algorithms</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
-		
-		<header>
-				<h1>
-				Computer Graphics
-				</h1>
-				<p>
-				Line Algorithms
-				</p>
-				<p>
-				Circle Algorithm
-				</p>
-				<p>
-				Clipping Algorithms
-				</p>
-				<P>
-				Geometric Transformations
-				</P>
-		</header> 
-		
-		<div class=head1>
-			Drawing Algorithms
-		</div>
-		
-		<nav>
-				<button id="btn0">Line-DDA Algorithm</button>
-				<button id="btn1">Line-Bresenham Algorithm</button>
-				<button id="btn2">Circle-Bresenham Algorithm</button>
-		</nav>
-		
-		<div class=head1>
-			Clipping Algorithms
-		</div>
-		
-		<nav>
-				<button id="btn3">Clipping-Cohen_Sutherland Algorithm</button>
-				<button id="btn4">Clipping-Liang_Barsky Algorithm</button>
-		</nav>
-		
-		<div class=head1>
-			Geometric Transformations
-		</div>
-		
-		<nav>
-				<button id="bt1" onclick='showInputT()'>Translation</button>
-				<button id="bt2" onclick='showInputR()'>Rotation</button>
-				<button id="bt3" onclick='showInputS()'>Scale</button>
-				<button id="bt4">Reflection X</button>
-				<button id="bt5">Reflection Y</button>
-				<button id="bt6">Reflection XY</button>
-		</nav>
-		
-		<div id="translation">
-						X : <input type="number" id="x">
-						Y : <input type="number" id="y">
-						<button onclick='doTranslation()' id="bti">Translation</button>
-				</div>
-				<div id="rotation">Rotate in <input type="number" id="grau"> ° degrees 
-						<a onclick='doRotation()' id="rt0">Rotation</a>
-				</div>
-				<div id="scale">Scale X: 
-						<input type="number" id="sca">
-						Scale Y:  <input type="number" id="sca1"> 
-						<button onclick='doScale()' id="sc1"> Scale</button>
-				</div>
-		
-		<p1 id="bot1">			
-				<button class="bt" id="clear">Clear Table</button>
-		</p1>
-		
-		<div>
-				Attention:
-				<p>
-				- You must click in some button above "Drawing Algorithms section" before you would select the two points.
-				</p>
-				<p>
-				- After you do some action you must click on the "clear" button to back the state initial of the table. So you can make a new action.
-				</p>
-		</div>
-		
-    <canvas id='canvas' width='400' height='400'>
-       canvas setpixel 
-    </canvas>
+  <header>
+    <h1>Drawing Algorithms</h1>
+    <p>How a screen draws lines and circles, one pixel at a time.</p>
+  </header>
+  <main>
+    <div class="panel tools">
+      <fieldset>
+        <legend>Tool</legend>
+        <label class="choice"><input type="radio" name="tool" value="dda"> DDA line</label>
+        <label class="choice"><input type="radio" name="tool" value="bresenham" checked> Bresenham line</label>
+        <label class="choice"><input type="radio" name="tool" value="circle"> Bresenham circle</label>
+        <label class="choice"><input type="radio" name="tool" value="clip"> Clipping window</label>
+      </fieldset>
+      <fieldset>
+        <legend>Clip lines with</legend>
+        <label class="choice"><input type="radio" name="clipper" value="cohen" checked> Cohen-Sutherland</label>
+        <label class="choice"><input type="radio" name="clipper" value="liang"> Liang-Barsky</label>
+        <button id="remove-clip" type="button">Remove window</button>
+      </fieldset>
+
+      <form id="coordinates">
+        <h2>Draw by coordinates</h2>
+        <div class="fields">
+          <label>x1 <input name="x1" type="number" value="-20" required></label>
+          <label>y1 <input name="y1" type="number" value="-10" required></label>
+          <label>x2 <input name="x2" type="number" value="25" required></label>
+          <label>y2 <input name="y2" type="number" value="12" required></label>
+        </div>
+        <button>Draw</button>
+      </form>
+
+      <section id="transformations" aria-labelledby="transformations-title">
+        <h2 id="transformations-title">Transform the selected shape</h2>
+        <form id="translate">
+          <div class="fields">
+            <label>x <input name="x" type="number" value="5" required></label>
+            <label>y <input name="y" type="number" value="5" required></label>
+          </div>
+          <button>Translate</button>
+        </form>
+        <form id="rotate">
+          <div class="fields"><label>degrees <input name="degrees" type="number" value="30" required></label></div>
+          <button>Rotate</button>
+        </form>
+        <form id="scale">
+          <div class="fields">
+            <label>x <input name="x" type="number" value="1.5" step="any" required></label>
+            <label>y <input name="y" type="number" value="1.5" step="any" required></label>
+          </div>
+          <button>Scale</button>
+        </form>
+        <p class="hint" id="pivot">Rotation and scale keep the first point in place.</p>
+        <div class="row" role="group" aria-label="Reflect">
+          <button type="button" data-mirror="x">Reflect X</button>
+          <button type="button" data-mirror="y">Reflect Y</button>
+          <button type="button" data-mirror="xy">Reflect XY</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stage">
+      <p id="hint" class="hint"></p>
+      <canvas id="canvas" width="970" height="730" role="img" aria-label="Drawing. The shapes are listed below it."></canvas>
+      <div class="row bar">
+        <button id="undo" type="button">Undo</button>
+        <button id="remove" type="button">Delete shape</button>
+        <button id="clear" type="button">Clear all</button>
+        <output id="position"></output>
+      </div>
+      <p id="message" role="status"></p>
+      <h2>Shapes</h2>
+      <ul id="shapes"></ul>
+    </div>
+
+    <section class="panel" aria-labelledby="steps-title">
+      <h2 id="steps-title">Step by step</h2>
+      <p id="steps-empty" class="hint">Draw something to see how the algorithm works.</p>
+      <div id="steps">
+        <div class="row">
+          <button id="play" type="button">Play</button>
+          <input id="step" type="range" min="1" aria-label="Step">
+        </div>
+        <p id="step-count"></p>
+        <div class="table" tabindex="0" role="region" aria-labelledby="steps-title">
+          <table><thead id="values-head"></thead><tbody id="values"></tbody></table>
+        </div>
+      </div>
+      <div id="clipping">
+        <h2>Clipping the selected line</h2>
+        <ol id="trace"></ol>
+      </div>
+    </section>
+  </main>
 </body>
+</html>
