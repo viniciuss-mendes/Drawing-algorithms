@@ -115,8 +115,8 @@ td { border-top: 1px solid var(--line); }
 .keys { font-size: .85rem; }
 kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); font: inherit; }
 pre {
-  margin: 10px 0 0; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--back); font: .8rem/1.5 ui-monospace, Consolas, monospace;
+  margin: 10px 0 0; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--back); font: .72rem/1.55 ui-monospace, Consolas, monospace;
 }
 #trace { margin: 0; padding-left: 22px; font-size: .9rem; }
 

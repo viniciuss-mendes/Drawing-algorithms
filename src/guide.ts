@@ -57,11 +57,15 @@ for (let x = x0; x <= x1; x++) {
     text:
       'Works out one eighth of the circle, from the top to the diagonal, and mirrors each pixel ' +
       'seven times. An integer tells when it is time to go down one row.',
-    code: `let x = 0, y = r, decision = 3 - 2 * r;
+    code: `let x = 0, y = r;
+let decision = 3 - 2 * r;
 while (x <= y) {
   plotEightTimes(x, y);
-  if (decision < 0) decision += 4 * x + 6;
-  else { decision += 4 * (x - y) + 10; y--; }
+  if (decision < 0) {
+    decision += 4 * x + 6;
+  } else {
+    decision += 4 * (x - y) + 10; y--;
+  }
   x++;
 }`,
   },
@@ -70,14 +74,19 @@ while (x <= y) {
     text:
       'The same idea with two radii, so only four parts are equal. The change on each axis grows ' +
       'at its own pace, and the error chooses between going right, up or both.',
-    code: `while (x <= 0) { // from the left end to the top
+    code: `// from the left end to the top
+while (x <= 0) {
   plotFourTimes(x, y);
   const doubled = 2 * error;
   if (doubled >= changeX) {
-    x++; changeX += 2 * b * b; error += changeX;
+    x++;
+    changeX += 2 * b * b;
+    error += changeX;
   }
   if (doubled <= changeY) {
-    y++; changeY += 2 * a * a; error += changeY;
+    y++;
+    changeY += 2 * a * a;
+    error += changeY;
   }
 }`,
   },
