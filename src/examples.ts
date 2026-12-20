@@ -1,5 +1,21 @@
+/** What someone who opens the page for the first time sees: a line halfway through. */
+export const FIRST = 'shapes=bresenham_-18_-7_18_9&step=20';
+
 /** Drawings to start from, written as links. */
 export const EXAMPLES: readonly { name: string; link: string }[] = [
+  {
+    // With this slope, every other pixel is a tie: exactly halfway between two rows.
+    name: 'Same line, other pixels',
+    link: 'shapes=dda_-20_-10_20_10&compare=bresenham',
+  },
+  {
+    name: 'A curve being built',
+    link: 'shapes=bezier_-20_-12_-12_16_10_16_20_-10&step=11',
+  },
+  {
+    name: 'Filling a star',
+    link: 'shapes=polygon_0_17_10_-14_-16_5_16_5_-10_-14&step=18',
+  },
   {
     name: 'Jagged and smooth',
     link: 'shapes=bresenham_-42_4_42_24*wu_-42_-18_42_2',

@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/geometry.ts';
 import {
-  type Step,
   bresenhamCircle,
   bresenhamEllipse,
   bresenhamLine,
   dda,
   wuLine,
 } from '../src/raster.ts';
+import type { Step } from '../src/trace.ts';
 
 const pixels = (steps: Step[]) => steps.flatMap(step => step.pixels);
 const p = (x: number, y: number): Point => ({ x, y });
