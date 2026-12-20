@@ -6,6 +6,8 @@ The classic algorithms that turn lines and circles into pixels, in TypeScript, o
 them working **one step at a time**. The drawing uses big pixels on purpose, so that each decision of an
 algorithm can be seen. It has no runtime dependencies.
 
+**[Try it in the browser](https://viniciuss-mendes.github.io/Drawing-algorithms/)**
+
 ![Two lines and a circle, with a clipping window and the decisions of Cohen-Sutherland](docs/clipping.png)
 
 <details>
@@ -45,6 +47,8 @@ Then open the address it shows, usually <http://localhost:5173>.
 | `npm run build` | Checks the types and writes the site to `dist` |
 | `npm run preview` | Serves what was built |
 
+Every change on `master` that passes the tests is published to GitHub Pages.
+
 ## How it is built
 
 ```text
@@ -74,7 +78,7 @@ algorithms, which work in different ways, must agree on 20,000 random lines.
 
 By [Vinicius Silva Mendes](https://github.com/viniciuss-mendes). It started in 2022 as an assignment for
 a computer graphics course, in JavaScript with jQuery, and was rewritten in 2026. The original is in the
-[first commit](https://github.com/viniciuss-mendes/Drawing-algorithms/tree/d11e24e).
+[first commit](https://github.com/viniciuss-mendes/Drawing-algorithms/tree/906b097).
 
 The algorithms are the work of Jack Bresenham, Danny Cohen and Ivan Sutherland, and You-Dong Liang and
 Brian Barsky.
