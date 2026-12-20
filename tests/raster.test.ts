@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/geometry.ts';
-import { type Step, bresenhamCircle, bresenhamLine, dda } from '../src/raster.ts';
+import {
+  type Step,
+  bresenhamCircle,
+  bresenhamEllipse,
+  bresenhamLine,
+  dda,
+  wuLine,
+} from '../src/raster.ts';
 
 const pixels = (steps: Step[]) => steps.flatMap(step => step.pixels);
 const p = (x: number, y: number): Point => ({ x, y });
@@ -49,6 +56,43 @@ test('circle: pixels are symmetric and close to the radius', () => {
     }
     for (const edge of [`${radius},0`, `-${radius},0`, `0,${radius}`, `0,-${radius}`]) {
       assert.ok(keys.has(edge));
+    }
+  }
+});
+
+test('wu: each step shares one whole pixel, centred on the ideal line', () => {
+  for (let x = -15; x <= 15; x++) {
+    for (let y = -15; y <= 15; y++) {
+      const steps = wuLine(p(2, 1), p(2 + x, 1 + y));
+      assert.deepEqual(steps[0]!.pixels, [p(2, 1)]);
+      assert.deepEqual(steps.at(-1)!.pixels, [p(2 + x, 1 + y)]);
+      for (const { pixels: lit, strengths, values } of steps) {
+        assert.equal(strengths!.length, lit.length);
+        const sum = (of: (q: Point) => number) =>
+          lit.reduce((total, q, i) => total + of(q) * strengths![i]!, 0);
+        assert.ok(Math.abs(sum(() => 1) - 1) < 1e-9);
+        assert.ok(Math.abs(sum(q => q.x) - values.x!) < 1e-9);
+        assert.ok(Math.abs(sum(q => q.y) - values.y!) < 1e-9);
+      }
+    }
+  }
+});
+
+test('ellipse: reaches its four ends, is symmetric and has no gaps, even when very thin', () => {
+  for (let a = 0; a <= 30; a++) {
+    for (let b = 0; b <= 30; b++) {
+      const steps = bresenhamEllipse(p(0, 0), a, b);
+      const keys = new Set(pixels(steps).map(q => `${q.x + 0},${q.y + 0}`));
+      for (const end of [[a, 0], [-a, 0], [0, b], [0, -b]]) {
+        assert.ok(keys.has(`${end[0]! + 0},${end[1]! + 0}`), `${a} x ${b}`);
+      }
+      const corner = steps.map(({ values }) => p(values.x!, values.y!));
+      corner.forEach((q, i) => {
+        assert.ok(Math.abs(q.x) <= a && q.y <= b, `${a} x ${b}: ${q.x},${q.y}`);
+        assert.ok(keys.has(`${-q.x + 0},${q.y}`) && keys.has(`${q.x},${-q.y + 0}`));
+        const next = corner[i + 1];
+        if (next) assert.equal(Math.max(next.x - q.x, next.y - q.y), 1);
+      });
     }
   }
 });

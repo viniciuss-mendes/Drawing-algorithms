@@ -4,14 +4,16 @@
 
 The classic algorithms that turn lines and circles into pixels, in TypeScript, on a page that shows
 them working **one step at a time**. The drawing uses big pixels on purpose, so that each decision of an
-algorithm can be seen. It has no runtime dependencies.
+algorithm can be seen. Use it to study, to teach, or to check your own implementation. It has no runtime dependencies.
 
 **[Try it in the browser](https://viniciuss-mendes.github.io/Drawing-algorithms/)**
 
-![Two lines and a circle, with a clipping window and the decisions of Cohen-Sutherland](docs/clipping.png)
+![The same line drawn by Bresenham and by Wu, with the steps and an explanation, in the dark theme](docs/smooth.png)
 
 <details>
-<summary>A line halfway through, with the variables of each step</summary>
+<summary>Clipping, and a line halfway through, in the light theme</summary>
+
+![Two lines and a circle, with a clipping window and the decisions of Cohen-Sutherland](docs/clipping.png)
 
 ![The 40th step of a DDA line, marked in the drawing and in the table](docs/steps.png)
 
@@ -21,14 +23,23 @@ algorithm can be seen. It has no runtime dependencies.
 
 | | Algorithms |
 | --- | --- |
-| Drawing | DDA line, Bresenham line, Bresenham circle |
+| Drawing | DDA line, Bresenham line, anti-aliased line (Xiaolin Wu), Bresenham circle, Bresenham ellipse |
 | Clipping | Cohen-Sutherland, Liang-Barsky |
 | Transformations | Translation, rotation, scale, reflection over X, Y and both |
 
-- Draw by dragging, or by typing the coordinates
+- Draw by dragging or by typing the coordinates, or start from an example
 - Play an algorithm or move through it, with the value of each variable in a table
 - Read why a line was accepted, cut or rejected by the clipping window, and compare both algorithms
+- Read how each algorithm works, next to the code at the heart of it
 - Keep several shapes, transform the selected one and undo anything
+- **Share a drawing as a link.** It is all in the address, such as
+  [this comparison](https://viniciuss-mendes.github.io/Drawing-algorithms/#shapes=bresenham_-42_4_42_24*wu_-42_-18_42_2),
+  and nothing is sent to a server
+- **Take it with you:** the drawing as PNG or SVG, and the steps as CSV, to compare with your own code
+- Choose the light or the dark theme, which starts as the one of your system
+
+On the drawing, the arrows move the selected shape (with Shift, by 10), Delete removes it and Ctrl+Z
+undoes.
 
 ## Running it
 
@@ -57,6 +68,9 @@ src/raster.ts      lines and circles to pixels, step by step
 src/clip.ts        the part of a line inside a window, and how it was found
 src/transform.ts   functions that move a point
 src/scene.ts       the shapes, the selection and undo
+src/share.ts       a drawing to a link and back
+src/export.ts      SVG and CSV
+src/guide.ts       the explanations, and examples.ts, the drawings to start from
 src/view.ts        draws a scene on the canvas
 src/main.ts        connects the page to the rest
 ```
@@ -71,8 +85,11 @@ src/main.ts        connects the page to the rest
 ### Tests
 
 Both line algorithms are checked in every direction: right ends, no gaps, and never more than half a
-pixel from the ideal line. Circles must be symmetric and close to their radius. The two clipping
-algorithms, which work in different ways, must agree on 20,000 random lines.
+pixel from the ideal line. The two pixels of each step of the anti-aliased line must add up to one,
+centred on the ideal line. Circles must be symmetric and close to their radius, and ellipses of every
+size up to 30 by 30 must be closed. The two clipping
+algorithms, which work in different ways, must agree on 20,000 random lines. Links are tested with broken
+and hostile addresses, as anyone can write one.
 
 ## History and credits
 
@@ -81,7 +98,7 @@ a computer graphics course, in JavaScript with jQuery, and was rewritten in 2026
 [first commit](https://github.com/viniciuss-mendes/Drawing-algorithms/tree/906b097).
 
 The algorithms are the work of Jack Bresenham, Danny Cohen and Ivan Sutherland, and You-Dong Liang and
-Brian Barsky.
+Brian Barsky, and Xiaolin Wu. The ellipse follows the form given by Alois Zingl.
 
 The rewrite fixed, among others, these problems of the original:
 
