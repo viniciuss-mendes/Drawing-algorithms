@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --back: #f1f4f9;
   --card: #ffffff;
   --line: #d3dbe8;
@@ -6,6 +7,37 @@
   --text: #172033;
   --soft: #55617a;
   --main: #1d4ed8;
+  --on-main: #ffffff;
+  --error: #b42318;
+  --mark: #ffedd5;
+  --canvas-background: #ffffff;
+  --canvas-grid: #e6eaf0;
+  --canvas-axis: #d3dbe8;
+  --canvas-shape: #475569;
+  --canvas-selected: #1d4ed8;
+  --canvas-clipped: #cbd5e1;
+  --canvas-accent: #ea580c;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --back: #0d1220;
+  --card: #161d2e;
+  --line: #2b3650;
+  --field: #6b7a99;
+  --text: #e7ecf6;
+  --soft: #a3afc6;
+  --main: #7aa5ff;
+  --on-main: #0d1220;
+  --error: #ff9c91;
+  --mark: #4a2f14;
+  --canvas-background: #111829;
+  --canvas-grid: #1e2740;
+  --canvas-axis: #2c3856;
+  --canvas-shape: #a3afc6;
+  --canvas-selected: #7aa5ff;
+  --canvas-clipped: #3c4967;
+  --canvas-accent: #fb923c;
 }
 
 * { box-sizing: border-box; }
@@ -14,15 +46,19 @@ body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.5 sy
 h1, h2, p { margin: 0; }
 h1 { font-size: 1.5rem; }
 h2, legend { margin-bottom: 8px; padding: 0; font-size: .95rem; font-weight: 650; }
-header { padding: 20px 24px 0; max-width: 1440px; margin: 0 auto; }
+header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  max-width: 1440px; margin: 0 auto; padding: 20px 24px 0;
+}
+a { color: var(--main); }
 header p, .hint { color: var(--soft); }
 main {
-  display: grid; grid-template-columns: 250px minmax(0, 1fr) 270px; align-items: start; gap: 20px;
+  display: grid; grid-template-columns: 250px minmax(0, 1fr) 320px; align-items: start; gap: 20px;
   max-width: 1440px; margin: 0 auto; padding: 16px 24px 40px;
 }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 
-.panel { display: grid; gap: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
 .choice { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
 input { accent-color: var(--main); }
@@ -46,8 +82,8 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--main); color: var(--main); }
 button:disabled { opacity: .5; cursor: default; }
-#coordinates button, #play { border-color: var(--main); background: var(--main); color: #fff; }
-#coordinates button:hover, #play:hover { color: #fff; filter: brightness(1.15); }
+#coordinates button, #play { border-color: var(--main); background: var(--main); color: var(--on-main); }
+#coordinates button:hover, #play:hover { color: var(--on-main); filter: brightness(1.15); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .row [data-mirror] { flex: 1; padding-inline: 4px; white-space: nowrap; font-size: .85rem; }
 
@@ -57,7 +93,8 @@ canvas {
   cursor: crosshair; touch-action: none;
 }
 #position { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
-#message { color: #b42318; }
+#message { color: var(--error); }
+#message.good { color: var(--soft); }
 #message:empty { display: none; }
 #shapes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--soft); }
 #shapes button { width: 100%; text-align: left; }
@@ -71,7 +108,16 @@ table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-
 th, td { padding: 5px 10px; text-align: right; }
 th { position: sticky; top: 0; background: var(--back); }
 td { border-top: 1px solid var(--line); }
-.current td { background: #ffedd5; font-weight: 600; }
+.current td { background: var(--mark); font-weight: 600; }
+#csv { width: 100%; margin-top: 8px; }
+#theme[aria-pressed=true] { border-color: var(--main); color: var(--main); }
+#examples button { padding: 6px 10px; font-size: .88rem; }
+.keys { font-size: .85rem; }
+kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); font: inherit; }
+pre {
+  margin: 10px 0 0; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--back); font: .72rem/1.55 ui-monospace, Consolas, monospace;
+}
 #trace { margin: 0; padding-left: 22px; font-size: .9rem; }
 
 @media (max-width: 1100px) {

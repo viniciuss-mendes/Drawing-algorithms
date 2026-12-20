@@ -6,21 +6,42 @@
   <meta name="description" content="Draw lines and circles pixel by pixel, clip them and transform them, and see each step of the algorithms.">
   <title>Drawing Algorithms</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <script>
+    // Before anything is drawn, so that the page does not flash in the other theme.
+    (() => {
+      let theme = null;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="stylesheet" href="/src/style.css">
   <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
   <header>
-    <h1>Drawing Algorithms</h1>
-    <p>How a screen draws lines and circles, one pixel at a time.</p>
+    <div>
+      <h1>Drawing Algorithms</h1>
+      <p>How a screen draws lines and circles, one pixel at a time.</p>
+    </div>
+    <div class="row">
+      <a href="https://github.com/viniciuss-mendes/Drawing-algorithms">Source code</a>
+      <button id="theme" type="button">Dark theme</button>
+    </div>
   </header>
   <main>
     <div class="panel tools">
+      <section aria-labelledby="examples-title">
+        <h2 id="examples-title">Examples</h2>
+        <div id="examples" class="row"></div>
+      </section>
       <fieldset>
         <legend>Tool</legend>
         <label class="choice"><input type="radio" name="tool" value="dda"> DDA line</label>
         <label class="choice"><input type="radio" name="tool" value="bresenham" checked> Bresenham line</label>
+        <label class="choice"><input type="radio" name="tool" value="wu"> Anti-aliased line (Wu)</label>
         <label class="choice"><input type="radio" name="tool" value="circle"> Bresenham circle</label>
+        <label class="choice"><input type="radio" name="tool" value="ellipse"> Bresenham ellipse</label>
         <label class="choice"><input type="radio" name="tool" value="clip"> Clipping window</label>
       </fieldset>
       <fieldset>
@@ -72,14 +93,20 @@
 
     <div class="stage">
       <p id="hint" class="hint"></p>
-      <canvas id="canvas" width="970" height="730" role="img" aria-label="Drawing. The shapes are listed below it."></canvas>
+      <canvas id="canvas" width="970" height="730" tabindex="0" role="application" aria-label="Drawing. The shapes are listed below it." aria-describedby="keys"></canvas>
       <div class="row bar">
         <button id="undo" type="button">Undo</button>
         <button id="remove" type="button">Delete shape</button>
         <button id="clear" type="button">Clear all</button>
         <output id="position"></output>
       </div>
+      <div class="row">
+        <button id="share" type="button" data-export>Copy link</button>
+        <button id="png" type="button" data-export>Save PNG</button>
+        <button id="svg" type="button" data-export>Save SVG</button>
+      </div>
       <p id="message" role="status"></p>
+      <p id="keys" class="hint keys">On the drawing: <kbd>arrows</kbd> move the selected shape, with <kbd>Shift</kbd> by 10, <kbd>Delete</kbd> removes it. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</p>
       <h2>Shapes</h2>
       <ul id="shapes"></ul>
     </div>
@@ -96,10 +123,16 @@
         <div class="table" tabindex="0" role="region" aria-labelledby="steps-title">
           <table><thead id="values-head"></thead><tbody id="values"></tbody></table>
         </div>
+        <button id="csv" type="button">Save steps as CSV</button>
       </div>
       <div id="clipping">
         <h2>Clipping the selected line</h2>
         <ol id="trace"></ol>
+      </div>
+      <div>
+        <h2>How it works: <span id="guide-name"></span></h2>
+        <p id="guide-text"></p>
+        <pre tabindex="0"><code id="guide-code"></code></pre>
       </div>
     </section>
   </main>

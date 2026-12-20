@@ -1,15 +1,30 @@
 import { type Area, type Point, distance } from './geometry.ts';
-import { type Step, bresenhamCircle, bresenhamLine, dda } from './raster.ts';
+import {
+  type Step,
+  bresenhamCircle,
+  bresenhamEllipse,
+  bresenhamLine,
+  dda,
+  wuLine,
+} from './raster.ts';
 import type { Transform } from './transform.ts';
 
-export type ShapeKind = 'dda' | 'bresenham' | 'circle';
+export const SHAPE_KINDS = ['dda', 'bresenham', 'wu', 'circle', 'ellipse'] as const;
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
 
-/** A line from a to b, or a circle with centre a that passes through b. */
-export interface Shape {
-  readonly id: number;
+/**
+ * A line from a to b, a circle with centre a that passes through b, or an ellipse with centre a
+ * inside a rectangle with a corner at b.
+ */
+export interface Sketch {
   readonly kind: ShapeKind;
   readonly a: Point;
   readonly b: Point;
+}
+
+/** A sketch that is part of a drawing. */
+export interface Shape extends Sketch {
+  readonly id: number;
 }
 
 export interface Scene {
@@ -23,14 +38,26 @@ export const LIMIT = 300;
 
 const EMPTY: Scene = { shapes: [], selectedId: null, clipArea: null };
 
-export function stepsOf(shape: Shape): Step[] {
+export function isLine({ kind }: Sketch): boolean {
+  return kind !== 'circle' && kind !== 'ellipse';
+}
+
+export function stepsOf(shape: Sketch): Step[] {
   switch (shape.kind) {
     case 'dda':
       return dda(shape.a, shape.b);
     case 'bresenham':
       return bresenhamLine(shape.a, shape.b);
+    case 'wu':
+      return wuLine(shape.a, shape.b);
     case 'circle':
       return bresenhamCircle(shape.a, distance(shape.a, shape.b));
+    case 'ellipse':
+      return bresenhamEllipse(
+        shape.a,
+        Math.abs(shape.b.x - shape.a.x),
+        Math.abs(shape.b.y - shape.a.y),
+      );
   }
 }
 
@@ -58,6 +85,14 @@ export class Drawing {
     if (!fits(shape)) return false;
     this.#lastId++;
     this.#change({ shapes: [...this.#scene.shapes, shape], selectedId: shape.id });
+    return true;
+  }
+
+  /** Puts another drawing in place of this one. Returns false if part of it is too far away. */
+  load(sketches: readonly Sketch[], clipArea: Area | null): boolean {
+    if (!sketches.every(fits)) return false;
+    const shapes = sketches.map(sketch => ({ ...sketch, id: ++this.#lastId }));
+    this.#change({ shapes, selectedId: shapes.at(-1)?.id ?? null, clipArea });
     return true;
   }
 
@@ -99,6 +134,6 @@ export class Drawing {
   }
 }
 
-function fits({ a, b }: Shape): boolean {
+export function fits({ a, b }: Sketch): boolean {
   return [a.x, a.y, b.x, b.y].every(value => Math.abs(value) <= LIMIT);
 }
