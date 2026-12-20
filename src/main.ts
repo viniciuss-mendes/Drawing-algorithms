@@ -1,6 +1,10 @@
 import { type ClipResult, cohenSutherland, liangBarsky } from './clip.ts';
+import { EXAMPLES } from './examples.ts';
+import { toCsv, toSvg } from './export.ts';
 import { type Area, type Point, areaBetween, distance, pixelAt } from './geometry.ts';
-import { Drawing, LIMIT, type Shape, type ShapeKind, stepsOf } from './scene.ts';
+import { GUIDES } from './guide.ts';
+import { Drawing, LIMIT, type Shape, type ShapeKind, isLine, stepsOf } from './scene.ts';
+import { type Clipper, decode, encode } from './share.ts';
 import {
   type Mirror,
   type Transform,
@@ -9,19 +13,17 @@ import {
   scaling,
   translation,
 } from './transform.ts';
-import { View } from './view.ts';
+import { type Frame, VISIBLE, View } from './view.ts';
 
 type Tool = ShapeKind | 'clip';
 
-const NAMES: Record<ShapeKind, string> = {
-  dda: 'DDA line',
-  bresenham: 'Bresenham line',
-  circle: 'Bresenham circle',
-};
+const LINE_HINT = 'Drag from one end of the line to the other. Click a shape to select it.';
 const HINTS: Record<Tool, string> = {
-  dda: 'Drag from one end of the line to the other.',
-  bresenham: 'Drag from one end of the line to the other.',
-  circle: 'Drag from the centre to the edge of the circle.',
+  dda: LINE_HINT,
+  bresenham: LINE_HINT,
+  wu: LINE_HINT,
+  circle: 'Drag from the centre to the edge of the circle. Click a shape to select it.',
+  ellipse: 'Drag from the centre to a corner around the ellipse. Click a shape to select it.',
   clip: 'Drag a window. Only the part of the lines inside it keeps its colour.',
 };
 const TOO_FAR = `That would go beyond ${LIMIT} pixels from the centre.`;
@@ -46,15 +48,19 @@ let dragEnd: Point | null = null;
 let steps: number | null = null;
 let timer = 0;
 
-function clip(shape: Shape, area: Area): ClipResult {
-  const algorithm = find<HTMLInputElement>('[name=clipper]:checked').value;
-  // Lines are drawn between whole pixels, so those are what is clipped.
-  const ends = [pixelAt(shape.a), pixelAt(shape.b)] as const;
-  return (algorithm === 'cohen' ? cohenSutherland : liangBarsky)(...ends, area);
+function clipper(): Clipper {
+  return find<HTMLInputElement>('[name=clipper]:checked').value as Clipper;
 }
 
-function say(message: string): void {
+function clip(shape: Shape, area: Area): ClipResult {
+  // Lines are drawn between whole pixels, so those are what is clipped.
+  const ends = [pixelAt(shape.a), pixelAt(shape.b)] as const;
+  return (clipper() === 'cohen' ? cohenSutherland : liangBarsky)(...ends, area);
+}
+
+function say(message: string, good = false): void {
   find('#message').textContent = message;
+  find('#message').classList.toggle('good', good);
 }
 
 /** Runs a change that may be refused, and shows the finished drawing again. */
@@ -78,30 +84,50 @@ function refresh(): void {
   >('input, button')) {
     control.disabled = !shape;
   }
+  for (const control of find('#rotate').querySelectorAll<HTMLInputElement>('input, button')) {
+    control.disabled = !shape || shape.kind === 'ellipse';
+  }
   // Stretched on one axis only, a circle would no longer be one.
   const scaleY = find<HTMLInputElement>('#scale [name=y]');
   scaleY.disabled = !shape || shape.kind === 'circle';
   find('#pivot').textContent =
     shape?.kind === 'circle'
       ? 'A circle turns and grows around its centre, the same on both axes.'
-      : 'Rotation and scale keep the first point in place.';
+      : shape?.kind === 'ellipse'
+        ? 'This algorithm only draws ellipses along the axes, so they cannot be rotated.'
+        : 'Rotation and scale keep the first point in place.';
 
   find('#hint').textContent = HINTS[tool];
   listShapes();
   showSteps(shape);
   showClipping(shape);
+  showGuide(shape);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-export]')) {
+    button.disabled = !scene.shapes.length;
+  }
   paint();
 }
 
 function paint(): void {
+  view.draw(frame());
+}
+
+function frame(): Frame {
   const dragging = dragStart && dragEnd;
-  view.draw({
+  return {
     scene: drawing.scene,
-    draft: dragging && tool !== 'clip' ? { id: 0, kind: tool, a: dragStart!, b: dragEnd! } : null,
+    draft: dragging && tool !== 'clip' ? { kind: tool, a: dragStart!, b: dragEnd! } : null,
     draftArea: dragging && tool === 'clip' ? areaBetween(dragStart!, dragEnd!) : null,
     steps,
     clip,
-  });
+  };
+}
+
+function showGuide(shape: Shape | null): void {
+  const { name, text, code } = GUIDES[shape?.kind ?? (tool === 'clip' ? 'bresenham' : tool)];
+  find('#guide-name').textContent = name;
+  find('#guide-text').textContent = text;
+  find('#guide-code').textContent = code;
 }
 
 function listShapes(): void {
@@ -109,10 +135,10 @@ function listShapes(): void {
   const list = find('#shapes');
   const hadFocus = list.contains(document.activeElement);
   list.replaceChildren(
-    ...shapes.map(shape => {
+    ...shapes.map((shape, i) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = describe(shape);
+      button.textContent = `${i + 1}. ${describe(shape)}`;
       button.ariaPressed = String(shape.id === selectedId);
       button.onclick = () => change(() => drawing.select(shape.id));
       const item = document.createElement('li');
@@ -124,11 +150,17 @@ function listShapes(): void {
   if (hadFocus) list.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
 }
 
-function describe({ id, kind, a, b }: Shape): string {
+function describe({ kind, a, b }: Shape): string {
   const show = (p: Point) => `(${pixelAt(p).x}, ${pixelAt(p).y})`;
-  return kind === 'circle'
-    ? `${id}. ${NAMES[kind]}, centre ${show(a)}, radius ${Math.round(distance(a, b))}`
-    : `${id}. ${NAMES[kind]}, ${show(a)} to ${show(b)}`;
+  const title = GUIDES[kind].name;
+  if (kind === 'circle') {
+    return `${title}, centre ${show(a)}, radius ${Math.round(distance(a, b))}`;
+  }
+  if (kind === 'ellipse') {
+    const radii = [b.x - a.x, b.y - a.y].map(r => Math.round(Math.abs(r))).join(' and ');
+    return `${title}, centre ${show(a)}, radii ${radii}`;
+  }
+  return `${title}, ${show(a)} to ${show(b)}`;
 }
 
 function showSteps(shape: Shape | null): void {
@@ -176,7 +208,7 @@ function markStep(): void {
 
 function showClipping(shape: Shape | null): void {
   const { clipArea } = drawing.scene;
-  const visible = Boolean(clipArea && shape && shape.kind !== 'circle');
+  const visible = Boolean(clipArea && shape && isLine(shape));
   find('#clipping').hidden = !visible;
   if (!visible) return;
   find('#trace').replaceChildren(
@@ -242,8 +274,24 @@ canvas.onpointerup = () => {
   if (!dragStart || !dragEnd) return;
   const [a, b] = [dragStart, dragEnd];
   dragStart = dragEnd = null;
+  if (a.x === b.x && a.y === b.y) {
+    const shape = shapeAt(a);
+    change(() => shape && drawing.select(shape.id));
+    return;
+  }
   change(() => (tool === 'clip' ? drawing.setClipArea(areaBetween(a, b)) : drawing.add(tool, a, b)));
 };
+
+/** The shape under a click, or the nearest pixel around it, as they are small to aim at. */
+function shapeAt(point: Point): Shape | undefined {
+  const near = (reach: number) =>
+    drawing.scene.shapes.findLast(shape =>
+      stepsOf(shape).some(step =>
+        step.pixels.some(p => Math.max(Math.abs(p.x - point.x), Math.abs(p.y - point.y)) <= reach),
+      ),
+    );
+  return near(0) ?? near(1);
+}
 
 canvas.onpointercancel = () => {
   dragStart = dragEnd = null;
@@ -299,4 +347,119 @@ find('#remove').onclick = () => change(() => drawing.removeSelected());
 find('#clear').onclick = () => change(() => drawing.clear());
 find('#remove-clip').onclick = () => change(() => drawing.setClipArea(null));
 
+for (const { name, link } of EXAMPLES) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = name;
+  button.onclick = () => open(link);
+  find('#examples').append(button);
+}
+
+/** Opens a drawing written as a link. Returns false when it makes no sense. */
+function open(link: string): boolean {
+  const shared = decode(link);
+  if (!shared) return false;
+  find<HTMLInputElement>(`[name=clipper][value=${shared.clipper}]`).checked = true;
+  change(() => drawing.load(shared.shapes, shared.clipArea));
+  return true;
+}
+
+function openAddress(): void {
+  const link = location.hash.slice(1);
+  if (link && !open(link)) say('This link does not have a valid drawing.');
+}
+
+find('#share').onclick = async () => {
+  history.replaceState(null, '', `#${encode(drawing.scene, clipper())}`);
+  try {
+    await navigator.clipboard.writeText(location.href);
+    say('Link copied.', true);
+  } catch {
+    say('The link to this drawing is now in the address bar.', true);
+  }
+};
+
+function download(name: string, content: Blob): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content);
+  link.download = name;
+  link.click();
+  // Only after the browser has started to read it.
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+find('#png').onclick = () =>
+  canvas.toBlob(image => image && download('drawing.png', image), 'image/png');
+find('#svg').onclick = () => {
+  const svg = toSvg(view.dots(frame()), VISIBLE, view.background);
+  download('drawing.svg', new Blob([svg], { type: 'image/svg+xml' }));
+};
+find('#csv').onclick = () => {
+  const shape = drawing.selected;
+  if (shape) download(`${shape.kind}-steps.csv`, new Blob([toCsv(stepsOf(shape))], { type: 'text/csv' }));
+};
+
+const ARROWS: Record<string, Point> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: 1 },
+  ArrowDown: { x: 0, y: -1 },
+};
+
+document.onkeydown = event => {
+  // Inside a field, the keys belong to the text.
+  if (event.target instanceof HTMLInputElement && event.target.type === 'number') return;
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    if (drawing.canUndo) change(() => drawing.undo());
+    return;
+  }
+  const onDrawing = event.target === canvas || find('#shapes').contains(event.target as Node);
+  if (!onDrawing || !drawing.selected || event.ctrlKey || event.metaKey || event.altKey) return;
+  const arrow = ARROWS[event.key];
+  if (arrow) {
+    event.preventDefault();
+    const distance = event.shiftKey ? 10 : 1;
+    transform(() => translation(arrow.x * distance, arrow.y * distance));
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault();
+    change(() => drawing.removeSelected());
+  }
+};
+
+const themeButton = find<HTMLButtonElement>('#theme');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+
+/** The page already starts with the right theme, set by the script in index.html. */
+function setTheme(theme: string): void {
+  document.documentElement.dataset.theme = theme;
+  themeButton.ariaPressed = String(theme === 'dark');
+  view.updateColors();
+  paint();
+}
+
+themeButton.onclick = () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(theme);
+  try {
+    localStorage.setItem('theme', theme);
+  } catch {
+    // Without storage, the choice lasts until the page closes.
+  }
+};
+
+/** Follows the system until someone chooses a theme here. */
+systemTheme.onchange = () => {
+  try {
+    if (localStorage.getItem('theme')) return;
+  } catch {
+    // Nothing was chosen.
+  }
+  setTheme(systemTheme.matches ? 'dark' : 'light');
+};
+
+window.onhashchange = openAddress;
+
 refresh();
+openAddress();
+setTheme(document.documentElement.dataset.theme ?? 'light');
