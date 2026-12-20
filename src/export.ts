@@ -1,5 +1,5 @@
 import type { Area } from './geometry.ts';
-import type { Step } from './raster.ts';
+import type { Step } from './trace.ts';
 
 /** A lit pixel, with its colour already decided. */
 export interface Dot {
